@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAIL_SENDER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap');
+  :root{--bg:#0d0d0d;--surface:#161616;--surface2:#1e1e1e;--border:#2a2a2a;--accent:#4ade80;--accent2:#22c55e;--text:#f0f0f0;--muted:#666;--danger:#f87171;--warn:#fbbf24;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px 16px;}
+  .header{text-align:center;margin-bottom:28px;}
+  .header h1{font-family:'Space Mono',monospace;font-size:22px;color:var(--accent);letter-spacing:-1px;margin-bottom:4px;}
+  .header p{color:var(--muted);font-size:12px;}
+
+  .setup-panel{max-width:900px;margin:0 auto 20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+  .panel-title{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .panel-title::before{content:'';display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;}
+  .setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .setup-grid input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:13px;padding:9px 11px;outline:none;transition:border-color .2s;width:100%;}
+  .setup-grid input:focus{border-color:var(--accent);}
+  .setup-hint{font-size:11px;color:#555;margin-top:10px;line-height:1.8;padding:10px 12px;background:#111;border-radius:6px;}
+  .setup-hint a{color:var(--accent);text-decoration:none;}
+  .setup-hint a:hover{text-decoration:underline;}
+  .auth-status{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted);}
+  .auth-dot{width:8px;height:8px;border-radius:50%;background:#333;flex-shrink:0;}
+  .auth-dot.ok{background:var(--accent);}
+  .auth-dot.fail{background:var(--danger);}
+  .btn-verify{background:var(--accent);color:#000;font-family:'Noto Sans KR',sans-serif;font-weight:700;font-size:13px;padding:9px 18px;border:none;border-radius:8px;cursor:pointer;transition:background .15s;margin-top:10px;}
+  .btn-verify:hover{background:var(--accent2);}
+
+  .container{max-width:900px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;margin-top:12px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text],input[type=email],input[type=password]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:13px;padding:9px 11px;outline:none;transition:border-color .2s;}
+  input[type=text]:focus,input[type=email]:focus,input[type=password]:focus{border-color:var(--accent);}
+
+  .editor-toolbar{display:flex;align-items:center;gap:2px;padding:5px 7px;background:var(--surface2);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;flex-wrap:wrap;}
+  .toolbar-btn{background:none;border:none;color:var(--muted);font-size:12px;padding:3px 7px;border-radius:4px;cursor:pointer;transition:background .15s,color .15s;font-family:inherit;line-height:1.4;}
+  .toolbar-btn:hover{background:#2a2a2a;color:var(--accent);}
+  .toolbar-sep{width:1px;height:14px;background:var(--border);margin:0 3px;}
+  .rich-editor{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:0 0 8px 8px;color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:13px;padding:10px 12px;outline:none;min-height:150px;line-height:1.7;transition:border-color .2s;overflow-y:auto;}
+  .rich-editor:focus{border-color:var(--accent);}
+  .rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none;}
+  .rich-editor img{max-width:100%;border-radius:4px;margin:4px 0;cursor:pointer;outline:2px solid transparent;transition:outline-color .15s;display:block;}
+  .rich-editor img.selected-img{outline-color:var(--accent);}
+  .img-resize-bar{display:none;align-items:center;gap:10px;margin-top:6px;padding:6px 10px;background:#1a1a1a;border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--muted);}
+  .img-resize-bar.visible{display:flex;}
+  .img-resize-bar input[type=range]{flex:1;accent-color:var(--accent);height:3px;}
+  .img-resize-bar span{font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);min-width:36px;text-align:right;}
+
+  .recipient-list{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}
+  .recipient-list::-webkit-scrollbar{width:4px;}
+  .recipient-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .recipient-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s;}
+  .recipient-item:hover{border-color:#3a3a3a;}
+  .recipient-item.selected{border-color:var(--accent);}
+  .recipient-item input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent);flex-shrink:0;}
+  .recipient-info{flex:1;min-width:0;}
+  .recipient-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .recipient-email{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .status-badge{font-size:10px;padding:2px 6px;border-radius:20px;flex-shrink:0;font-family:'Space Mono',monospace;}
+  .status-badge.pending{background:#2a2a2a;color:var(--muted);}
+  .status-badge.sending{background:rgba(251,191,36,.15);color:var(--warn);}
+  .status-badge.done{background:rgba(74,222,128,.15);color:var(--accent);}
+  .status-badge.fail{background:rgba(248,113,113,.15);color:var(--danger);}
+
+  .toggle-section{margin-bottom:12px;border:1px dashed var(--border);border-radius:8px;overflow:hidden;}
+  .add-toggle{width:100%;background:none;border:none;color:var(--muted);font-family:'Noto Sans KR',sans-serif;font-size:12px;padding:9px 13px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;transition:color .15s;}
+  .add-toggle:hover{color:var(--accent);}
+  .add-form{display:none;padding:12px;background:var(--surface2);border-top:1px solid var(--border);flex-direction:column;gap:7px;}
+  .add-form.open{display:flex;}
+  .add-form input{margin:0;}
+  .add-form-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .btn-add{background:var(--accent);color:#000;border:none;border-radius:6px;font-family:'Noto Sans KR',sans-serif;font-weight:700;font-size:12px;padding:8px;cursor:pointer;transition:background .15s;}
+  .btn-add:hover{background:var(--accent2);}
+  .upload-drop,.attachment-drop{border:1px dashed #3a3a3a;border-radius:6px;padding:14px;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s;display:block;}
+  .upload-drop:hover,.attachment-drop:hover,.attachment-drop.dragover{border-color:var(--accent);color:var(--accent);}
+  .upload-drop input[type=file],.attachment-drop input[type=file]{display:none;}
+  .attachment-list{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+  .attachment-item{display:flex;align-items:center;gap:7px;padding:6px 9px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:11px;}
+  .attachment-icon{font-size:13px;flex-shrink:0;}
+  .attachment-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+  .attachment-size{color:var(--muted);flex-shrink:0;font-family:'Space Mono',monospace;font-size:10px;}
+  .btn-remove{background:none;border:none;color:#444;cursor:pointer;font-size:14px;padding:0 2px;line-height:1;transition:color .15s;flex-shrink:0;}
+  .btn-remove:hover{color:var(--danger);}
+  .btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Noto Sans KR',sans-serif;font-size:11px;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .15s;}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+  .select-controls{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap;}
+  .full-width{grid-column:1/-1;}
+  .action-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .stats{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);}
+  .stats span{color:var(--accent);}
+  .btn-send{background:var(--accent);color:#000;font-family:'Noto Sans KR',sans-serif;font-weight:700;font-size:14px;padding:11px 28px;border:none;border-radius:8px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:7px;}
+  .btn-send:hover{background:var(--accent2);transform:translateY(-1px);}
+  .btn-send:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+  .log-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px;max-width:900px;margin-left:auto;margin-right:auto;}
+  .log-entries{font-family:'Space Mono',monospace;font-size:11px;max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-top:10px;}
+  .log-entry{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid #1a1a1a;}
+  .log-time{color:var(--muted);flex-shrink:0;}
+  .log-msg.ok{color:var(--accent);}
+  .log-msg.err{color:var(--danger);}
+  .log-msg.info{color:var(--warn);}
+  .progress-bar{height:3px;background:var(--border);border-radius:2px;margin-top:10px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .4s;}
+  @media(max-width:640px){.container{grid-template-columns:1fr;}.full-width{grid-column:1;}.setup-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>// MAIL_SENDER</h1>
+  <p>유통 담당자 자동 메일 발송 시스템 — 독립 실행 버전</p>
+</div>
+
+<!-- Gmail 설정 -->
+<div class="setup-panel">
+  <div class="panel-title">Gmail 계정 설정</div>
+  <div class="setup-grid">
+    <div>
+      <label style="margin-top:0">Gmail 주소</label>
+      <input type="email" id="gmailUser" placeholder="yourname@gmail.com">
+    </div>
+    <div>
+      <label style="margin-top:0">앱 비밀번호 <span style="color:#444;font-size:10px">(16자리)</span></label>
+      <input type="password" id="gmailAppPw" placeholder="xxxx xxxx xxxx xxxx">
+    </div>
+  </div>
+  <button class="btn-verify" onclick="saveCredentials()">✓ 저장</button>
+  <div class="auth-status">
+    <div class="auth-dot" id="authDot"></div>
+    <span id="authMsg">Gmail 주소와 앱 비밀번호를 입력 후 저장하세요.</span>
+  </div>
+  <div class="setup-hint">
+    📋 <strong style="color:#4ade80">앱 비밀번호 발급 방법 (2분이면 됩니다):</strong><br>
+    1. <a href="https://myaccount.google.com/security" target="_blank">Google 계정 보안 설정</a> 접속<br>
+    2. <strong>2단계 인증</strong> 활성화 (아직 안 된 경우)<br>
+    3. 검색창에 <strong style="color:#4ade80">"앱 비밀번호"</strong> 검색 → 클릭<br>
+    4. 앱 이름 입력 (예: MailSender) → <strong>만들기</strong><br>
+    5. 표시된 <strong style="color:#4ade80">16자리 비밀번호</strong>를 위에 입력
+  </div>
+</div>
+
+<div class="container">
+  <!-- 메일 작성 패널 -->
+  <div class="panel">
+    <div class="panel-title">메일 작성</div>
+    <label>발신자 이름 <span style="color:#444;font-size:10px">(수신자에게 보이는 이름)</span></label>
+    <input type="text" id="senderName" placeholder="예: 홍길동 / 케이뷰티엑스포">
+    <label>제목</label>
+    <input type="text" id="subject" value="안녕하세요" placeholder="메일 제목을 입력하세요">
+    <label>본문</label>
+    <div class="editor-toolbar">
+      <button class="toolbar-btn" onmousedown="event.preventDefault();execCmd('bold')"><b>B</b></button>
+      <button class="toolbar-btn" onmousedown="event.preventDefault();execCmd('italic')"><i>I</i></button>
+      <button class="toolbar-btn" onmousedown="event.preventDefault();execCmd('underline')"><u>U</u></button>
+      <div class="toolbar-sep"></div>
+      <button class="toolbar-btn" onmousedown="event.preventDefault();execCmd('insertUnorderedList')">≡</button>
+      <button class="toolbar-btn" onmousedown="event.preventDefault();insertLink()">🔗</button>
+      <div class="toolbar-sep"></div>
+      <label class="toolbar-btn" style="cursor:pointer;margin:0;display:flex;align-items:center;gap:3px;">
+        🖼 이미지<input type="file" id="inlineImgFile" accept="image/*" style="display:none" onchange="insertInlineImage(this)">
+      </label>
+    </div>
+    <div id="body" class="rich-editor" contenteditable="true" data-placeholder="메일 내용을 입력하세요">안녕하세요</div>
+    <div class="img-resize-bar" id="imgResizeBar">
+      🖼 이미지 크기:
+      <input type="range" id="imgResizeSlider" min="10" max="100" value="100" oninput="resizeSelectedImg(this.value)">
+      <span id="imgResizeVal">100%</span>
+      <button class="btn-remove" onclick="deleteSelectedImg()">×</button>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#444;">💡 <code style="color:#4ade80">{name}</code> 를 입력하면 담당자 이름으로 자동 치환됩니다</div>
+    <div class="toggle-section" style="margin-top:14px;">
+      <button class="add-toggle" onclick="toggleSection('attachForm','attachIcon')">
+        <span id="attachIcon">＋</span> 첨부파일 추가
+      </button>
+      <div class="add-form" id="attachForm" style="gap:9px;">
+        <label class="attachment-drop" for="attachFile" id="attachDrop">
+          📎 클릭하거나 파일을 드래그하여 첨부
+          <input type="file" id="attachFile" multiple onchange="handleAttachFile(this)">
+        </label>
+        <div style="font-size:11px;color:#444;">모든 파일 형식 지원 · 파일당 최대 25MB</div>
+        <div class="attachment-list" id="attachmentList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수신자 목록 패널 -->
+  <div class="panel">
+    <div class="panel-title">수신자 목록</div>
+    <div class="toggle-section">
+      <button class="add-toggle" onclick="toggleSection('addForm','addIcon')">
+        <span id="addIcon">＋</span> 수신자 직접 추가
+      </button>
+      <div class="add-form" id="addForm">
+        <div class="add-form-row">
+          <input type="text" id="newName" placeholder="담당자 이름">
+          <input type="text" id="newCompany" placeholder="회사명">
+        </div>
+        <input type="email" id="newEmail" placeholder="이메일 주소">
+        <button class="btn-add" onclick="addRecipient()">추가하기</button>
+      </div>
+    </div>
+    <div class="toggle-section">
+      <button class="add-toggle" onclick="toggleSection('uploadForm','uploadIcon')">
+        <span id="uploadIcon">＋</span> 엑셀 파일로 일괄 추가
+      </button>
+      <div class="add-form" id="uploadForm">
+        <div style="font-size:11px;color:#444;line-height:1.6;">📋 컬럼 순서: <strong style="color:#4ade80">A=회사명, B=담당자, C=이메일</strong> (1행 헤더 제외)</div>
+        <label class="upload-drop" for="xlsxFile">
+          📂 클릭하여 .xlsx / .csv 파일 선택
+          <input type="file" id="xlsxFile" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(this)">
+        </label>
+      </div>
+    </div>
+    <div class="select-controls">
+      <button class="btn-ghost" onclick="selectAll()">전체 선택</button>
+      <button class="btn-ghost" onclick="deselectAll()">전체 해제</button>
+      <button class="btn-ghost" onclick="removeSelected()" style="margin-left:auto">선택 삭제</button>
+    </div>
+    <div class="recipient-list" id="recipientList"></div>
+  </div>
+
+  <!-- 발송 액션 바 -->
+  <div class="panel full-width action-bar">
+    <div class="stats">
+      선택: <span id="selectedCount">0</span>명 &nbsp;|&nbsp;
+      완료: <span id="doneCount">0</span>명 &nbsp;|&nbsp;
+      실패: <span id="failCount">0</span>명
+    </div>
+    <button class="btn-send" id="sendBtn" onclick="startSending()">
+      <span>✉</span> 메일 발송 시작
+    </button>
+  </div>
+</div>
+
+<div class="log-panel">
+  <div class="panel-title">발송 로그</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="log-entries" id="logEntries">
+    <div class="log-entry"><span class="log-time">--:--:--</span><span class="log-msg info">시스템 준비 완료. Gmail 계정 설정 후 메일을 발송하세요.</span></div>
+  </div>
+</div>
+
+<script>
+// ── 자격증명 ──────────────────────────────────────────
+let GMAIL_USER = '', GMAIL_APPpw = '';
+
+function saveCredentials() {
+  const u = document.getElementById('gmailUser').value.trim();
+  const p = document.getElementById('gmailAppPw').value.replace(/\s/g,'');
+  if (!u || !p) { alert('Gmail 주소와 앱 비밀번호를 모두 입력해주세요.'); return; }
+  if (!/^[^\s@]+@gmail\.com$/.test(u)) { alert('Gmail 주소 형식이 올바르지 않습니다.'); return; }
+  if (p.length !== 16) { alert('앱 비밀번호는 공백 제외 16자리여야 합니다.'); return; }
+  GMAIL_USER = u; GMAIL_APPPY = p;
+  // 세션 중 메모리에만 보관 (보안)
+  document.getElementById('authDot').className = 'auth-dot ok';
+  document.getElementById('authMsg').textContent = u + ' 로 설정 완료 ✓';
+  addLog('✓ Gmail 계정 설정 완료: ' + u, 'ok');
+}
+
+// ── SMTP via EmailJS 대신 fetch+CORS proxy 우회 방식
+// 브라우저에서 직접 SMTP 불가 → Gmail REST API (SMTP relay) 사용
+// App Password + Base64 인코딩 MIME → Gmail SMTP (smtp.gmail.com:587) 직접 불가
+// → 대신 무료 EmailJS 또는 서버리스 방식 사용
+// 가장 현실적: fetch → smtp2go / mailjet / 또는 로컬 node 서버
+// 여기서는 Python SMTP 서버(로컬)에 POST하는 방식으로 구현
+
+async function sendEmailSMTP(recipient, subject, body, senderName) {
+  const pSubject = subject.replace(/{name}/g, recipient.name);
+  const pBody = body.replace(/{name}/g, recipient.name);
+
+  // 로컬 Python 서버로 요청
+  const base = window.location.origin;
+  const res = await fetch(base + '/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from_email: GMAIL_USER,
+      from_name: senderName,
+      app_password: GMAIL_APPPY,
+      to_email: recipient.email,
+      subject: pSubject,
+      html_body: pBody,
+      attachments: ATTACHMENTS.map(a => ({ name: a.name, mime: a.mimeType, data: a.base64 }))
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || '발송 실패 (서버 오류)');
+  }
+  return true;
+}
+
+// ── 첨부파일 ──────────────────────────────────────────
+let ATTACHMENTS = [];
+function toggleSection(fId, iId) {
+  const f = document.getElementById(fId), icon = document.getElementById(iId);
+  const open = f.classList.toggle('open');
+  icon.textContent = open ? '－' : '＋';
+  if (open && fId === 'attachForm') {
+    const drop = document.getElementById('attachDrop');
+    if (!drop._dnd) {
+      drop._dnd = true;
+      drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+      drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragover'); processAttachFiles(Array.from(e.dataTransfer.files)); });
+    }
+  }
+}
+function handleAttachFile(input) { processAttachFiles(Array.from(input.files)); input.value = ''; }
+function processAttachFiles(files) {
+  files.forEach(file => {
+    if (file.size > 25*1024*1024) { addLog('✗ '+file.name+': 25MB 초과', 'err'); return; }
+    const r = new FileReader();
+    r.onload = e => {
+      ATTACHMENTS.push({ name: file.name, size: file.size, mimeType: file.type||'application/octet-stream', base64: e.target.result.split(',')[1] });
+      renderAttachments(); addLog('📎 첨부: '+file.name+' ('+formatSize(file.size)+')', 'ok');
+    };
+    r.readAsDataURL(file);
+  });
+}
+function removeAttachment(i) { ATTACHMENTS.splice(i,1); renderAttachments(); }
+function formatSize(b) { return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(1)+'MB'; }
+function getFileIcon(n) { const e=(n.split('.').pop()||'').toLowerCase(); return {pdf:'📄',doc:'📝',docx:'📝',xls:'📊',xlsx:'📊',ppt:'📋',pptx:'📋',jpg:'🖼',jpeg:'🖼',png:'🖼',gif:'🖼',zip:'🗜',rar:'🗜',txt:'📃',csv:'📊'}[e]||'📎'; }
+function renderAttachments() {
+  const list = document.getElementById('attachmentList'); if (!list) return;
+  list.innerHTML = ATTACHMENTS.map((a,i)=>`<div class="attachment-item"><span class="attachment-icon">${getFileIcon(a.name)}</span><span class="attachment-name">${a.name}</span><span class="attachment-size">${formatSize(a.size)}</span><button class="btn-remove" onclick="removeAttachment(${i})">×</button></div>`).join('');
+}
+
+// ── 리치 에디터 ──────────────────────────────────────
+function execCmd(cmd,val=null){document.getElementById('body').focus();document.execCommand(cmd,false,val);}
+function insertLink(){const u=prompt('링크 URL:','https://');if(u){document.getElementById('body').focus();document.execCommand('createLink',false,u);}}
+function insertInlineImage(input){
+  const file=input.files[0]; if(!file) return;
+  if(file.size>10*1024*1024){addLog('✗ 이미지 10MB 초과','err');return;}
+  const r=new FileReader();
+  r.onload=e=>{document.getElementById('body').focus();document.execCommand('insertImage',false,e.target.result);addLog('🖼 이미지 삽입: '+file.name,'ok');};
+  r.readAsDataURL(file); input.value='';
+}
+let selectedImg=null;
+document.getElementById('body').addEventListener('click',e=>{
+  if(e.target.tagName==='IMG'){
+    if(selectedImg) selectedImg.classList.remove('selected-img');
+    selectedImg=e.target; selectedImg.classList.add('selected-img');
+    document.getElementById('imgResizeBar').classList.add('visible');
+    const w=parseInt(selectedImg.style.width)||100;
+    document.getElementById('imgResizeSlider').value=w;
+    document.getElementById('imgResizeVal').textContent=w+'%';
+  } else clearImgSelection();
+});
+function clearImgSelection(){if(selectedImg){selectedImg.classList.remove('selected-img');selectedImg=null;}document.getElementById('imgResizeBar').classList.remove('visible');}
+function resizeSelectedImg(v){if(!selectedImg)return;selectedImg.style.width=v+'%';selectedImg.style.height='auto';document.getElementById('imgResizeVal').textContent=v+'%';}
+function deleteSelectedImg(){if(!selectedImg)return;selectedImg.remove();clearImgSelection();}
+const editor=document.getElementById('body');
+editor.addEventListener('dragover',e=>e.preventDefault());
+editor.addEventListener('drop',e=>{
+  const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));
+  if(!files.length)return; e.preventDefault();
+  files.forEach(file=>{
+    if(file.size>10*1024*1024){addLog('✗ 이미지 10MB 초과','err');return;}
+    const r=new FileReader();
+    r.onload=ev=>{editor.focus();document.execCommand('insertImage',false,ev.target.result);addLog('🖼 드롭 삽입: '+file.name,'ok');};
+    r.readAsDataURL(file);
+  });
+});
+
+// ── 수신자 ───────────────────────────────────────────
+let RECIPIENTS = [];
+let statuses = RECIPIENTS.map(()=>'pending');
+
+function renderList(){
+  const list=document.getElementById('recipientList');
+  list.innerHTML=RECIPIENTS.map((r,i)=>`
+    <div class="recipient-item ${isChecked(i)?'selected':''}" onclick="toggleCheck(${i})">
+      <input type="checkbox" id="chk${i}" ${isChecked(i)?'checked':''} onclick="event.stopPropagation();toggleCheck(${i})">
+      <div class="recipient-info">
+        <div class="recipient-name">${r.company} · ${r.name}</div>
+        <div class="recipient-email">${r.email}</div>
+      </div>
+      <span class="status-badge ${statuses[i]}">${statusLabel(statuses[i])}</span>
+      <button class="btn-remove" onclick="event.stopPropagation();removeSingle(${i})">×</button>
+    </div>`).join('');
+  updateStats();
+}
+function isChecked(i){return document.getElementById(`chk${i}`)?.checked??true;}
+function toggleCheck(i){const c=document.getElementById(`chk${i}`);if(!c)return;c.checked=!c.checked;c.checked?c.closest('.recipient-item').classList.add('selected'):c.closest('.recipient-item').classList.remove('selected');updateStats();}
+function selectAll(){RECIPIENTS.forEach((_,i)=>{const c=document.getElementById(`chk${i}`);if(c){c.checked=true;c.closest('.recipient-item').classList.add('selected');}});updateStats();}
+function deselectAll(){RECIPIENTS.forEach((_,i)=>{const c=document.getElementById(`chk${i}`);if(c){c.checked=false;c.closest('.recipient-item').classList.remove('selected');}});updateStats();}
+function updateStats(){
+  const sel=RECIPIENTS.filter((_,i)=>document.getElementById(`chk${i}`)?.checked).length;
+  document.getElementById('selectedCount').textContent=sel;
+  document.getElementById('doneCount').textContent=statuses.filter(s=>s==='done').length;
+  document.getElementById('failCount').textContent=statuses.filter(s=>s==='fail').length;
+}
+function statusLabel(s){return{pending:'대기',sending:'발송중',done:'완료',fail:'실패'}[s]||s;}
+function addLog(msg,type='info'){
+  const now=new Date().toTimeString().slice(0,8);
+  const el=document.createElement('div');
+  el.className='log-entry';
+  el.innerHTML=`<span class="log-time">${now}</span><span class="log-msg ${type}">${msg}</span>`;
+  const log=document.getElementById('logEntries');
+  log.appendChild(el); log.scrollTop=log.scrollHeight;
+}
+
+// ── 발송 ─────────────────────────────────────────────
+async function startSending(){
+  if(!GMAIL_USER||!GMAIL_APPPY){alert('먼저 Gmail 계정을 설정해주세요.');return;}
+  const subject=document.getElementById('subject').value.trim();
+  const body=document.getElementById('body').innerHTML.trim();
+  const senderName=document.getElementById('senderName').value.trim();
+  if(!subject||!body||body==='<br>'){alert('제목과 본문을 입력해주세요.');return;}
+  const selected=RECIPIENTS.map((r,i)=>({...r,index:i,checked:document.getElementById(`chk${i}`)?.checked})).filter(r=>r.checked);
+  if(!selected.length){alert('수신자를 선택해주세요.');return;}
+
+  const btn=document.getElementById('sendBtn');
+  btn.disabled=true; btn.innerHTML='<span>⏳</span> 발송 중...';
+  addLog(`총 ${selected.length}명에게 발송 시작합니다.`,'info');
+
+  let done=0;
+  for(const r of selected){
+    statuses[r.index]='sending'; renderList();
+    addLog(`[${r.company}] ${r.name} (${r.email}) 발송 중...`,'info');
+    try{
+      await sendEmailSMTP(r,subject,body,senderName);
+      statuses[r.index]='done'; done++;
+      addLog(`✓ [${r.company}] ${r.name} 발송 완료`,'ok');
+    }catch(e){
+      statuses[r.index]='fail';
+      addLog(`✗ [${r.company}] ${r.name} 오류: ${e.message}`,'err');
+    }
+    document.getElementById('progressFill').style.width=((selected.indexOf(r)+1)/selected.length*100).toFixed(0)+'%';
+    renderList();
+    if(r!==selected[selected.length-1]) await new Promise(res=>setTimeout(res,1000));
+  }
+  addLog(`🎉 완료: 성공 ${done}명 / 실패 ${selected.length-done}명`,done===selected.length?'ok':'info');
+  btn.disabled=false; btn.innerHTML='<span>✉</span> 메일 발송 시작';
+}
+
+function addRecipient(){
+  const name=document.getElementById('newName').value.trim();
+  const company=document.getElementById('newCompany').value.trim();
+  const email=document.getElementById('newEmail').value.trim();
+  if(!name||!email){alert('이름과 이메일은 필수입니다.');return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('올바른 이메일 형식이 아닙니다.');return;}
+  RECIPIENTS.push({name,company,email}); statuses.push('pending');
+  document.getElementById('newName').value=''; document.getElementById('newCompany').value=''; document.getElementById('newEmail').value='';
+  renderList(); addLog(`수신자 추가: ${company} ${name} (${email})`,'ok');
+}
+function handleFileUpload(input){
+  const file=input.files[0]; if(!file) return;
+  if(file.name.endsWith('.csv')){
+    const r=new FileReader();
+    r.onload=e=>{
+      const lines=e.target.result.split('\n').slice(1); let count=0;
+      lines.forEach(line=>{
+        const cols=line.split(',').map(c=>c.trim().replace(/^"|"$/g,''));
+        const[company,name,email]=cols;
+        if(email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){RECIPIENTS.push({name:name||'',company:company||'',email});statuses.push('pending');count++;}
+      });
+      renderList(); addLog(`CSV에서 ${count}명 추가`,'ok');
+    };
+    r.readAsText(file);
+  } else {
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    script.onload=()=>{
+      const r=new FileReader();
+      r.onload=e=>{
+        const wb=XLSX.read(e.target.result,{type:'binary'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1});
+        let count=0;
+        rows.slice(1).forEach(row=>{
+          const company=String(row[0]||'').trim(),name=String(row[1]||'').trim(),email=String(row[2]||'').trim();
+          if(email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){RECIPIENTS.push({name,company,email});statuses.push('pending');count++;}
+        });
+        renderList(); addLog(`엑셀에서 ${count}명 추가`,'ok');
+      };
+      r.readAsBinaryString(file);
+    };
+    document.head.appendChild(script);
+  }
+  input.value='';
+}
+function removeSelected(){
+  const toRemove=new Set();
+  RECIPIENTS.forEach((_,i)=>{if(document.getElementById(`chk${i}`)?.checked)toRemove.add(i);});
+  if(!toRemove.size){alert('삭제할 수신자를 선택해주세요.');return;}
+  if(!confirm(`선택한 ${toRemove.size}명을 삭제할까요?`))return;
+  RECIPIENTS=RECIPIENTS.filter((_,i)=>!toRemove.has(i));
+  statuses=statuses.filter((_,i)=>!toRemove.has(i));
+  renderList(); addLog(`${toRemove.size}명 삭제`,'info');
+}
+function removeSingle(i){
+  const r=RECIPIENTS[i];
+  if(!confirm(`${r.company} ${r.name}을(를) 삭제할까요?`))return;
+  RECIPIENTS.splice(i,1); statuses.splice(i,1); renderList();
+}
+
+renderList(); selectAll(); updateStats();
+</script>
+</body>
+</html>
